@@ -33,3 +33,13 @@ macOS permissions for Reminders and Calendar are now automatically requested whe
 - If denied/restricted: returns clear error message
 
 TypeScript handlers trust Swift layer's permission handling and do not duplicate permission checks. The Swift CLI automatically handles permission requests following EventKit best practices.
+
+## Cursor Cloud specific instructions
+
+This is a macOS-native MCP server. The Swift binary (`bin/EventKitCLI`) and EventKit framework are unavailable on Linux cloud VMs. Key caveats:
+
+- **`pnpm build` will fail** on Linux because `build:swift` requires `swiftc` on macOS. Use `pnpm run build:ts` for TypeScript-only compilation.
+- **`pnpm dev` and `pnpm check` scripts are referenced in docs but not defined** in `package.json`. For watch-mode development use `npx tsx watch src/index.ts`; for combined lint + typecheck run `pnpm exec biome check` and `pnpm exec tsc --noEmit --project tsconfig.json` separately.
+- **All 462 Jest tests pass on Linux** because they mock the Swift CLI executor via `src/utils/__mocks__/cliExecutor.ts`. No macOS permissions or Swift binary needed for tests.
+- **To verify the MCP server starts**, pipe JSON-RPC messages to `node bin/run.cjs` (which uses `tsx` to run TypeScript directly). The server reads from stdin and writes to stdout. Example: `echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0.0"}}}' | node bin/run.cjs`
+- **pnpm install** may warn about ignored build scripts for `esbuild` and `unrs-resolver`. These do not affect test, lint, or TypeScript build functionality.
